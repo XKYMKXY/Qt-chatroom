@@ -42,7 +42,9 @@ void ClientSession::sendLine(const QByteArray &line)
 
 void ClientSession::shutdown()
 {
-    QMetaObject::invokeMethod(this, [this] { closeSocket(); }, Qt::QueuedConnection);
+    // 阻塞式排队：主线程等 closeSocket() 在工作线程执行完再继续，
+    // 避免随后 quit()/delete 与仍在排队的 closeSocket 竞争。
+    QMetaObject::invokeMethod(this, [this] { closeSocket(); }, Qt::BlockingQueuedConnection);
 }
 
 void ClientSession::writeLine(const QByteArray &line)

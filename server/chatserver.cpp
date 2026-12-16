@@ -52,12 +52,11 @@ void ChatServer::stop()
     m_server->deleteLater();
     m_server = nullptr;
     log(QStringLiteral("服务已停止，正在断开所有客户端"));
-
+    // 先停线程再释放会话：不能先往工作线程投递 closeSocket 再 quit，
+    // 否则排队中的 lambda 可能在会话析构后执行，deleteLater 崩在空对象上。
     const auto sessions = m_sessions;
-    for (ClientSession *session : sessions) {
-        session->shutdown();
+    for (ClientSession *session : sessions)
         destroySession(session);
-    }
     m_sessions.clear();
     m_names.clear();
     emit userListChanged({});
